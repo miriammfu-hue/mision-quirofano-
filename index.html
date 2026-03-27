@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misión Quirófano: Seguridad del Paciente</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Quicksand', sans-serif; }
+        .fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-teal-50 min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl p-8 md:p-12 fade-in">
+        
+        <div id="start-screen" class="text-center">
+            <div class="text-8xl mb-6">👩‍⚕️</div>
+            <h1 class="text-3xl font-bold text-teal-800 mb-2">¡Misión Quirófano!</h1>
+            <p class="text-lg text-gray-600 mb-8 italic">"¡Hola! Soy la Enfermera Play. ¿Me ayudas a preparar el pabellón?"</p>
+            
+            <div class="max-w-xs mx-auto">
+                <input type="text" id="player-name" placeholder="Tu nombre o alias" 
+                    class="w-full px-4 py-3 border-2 border-teal-200 rounded-xl focus:outline-none focus:border-teal-500 mb-4 text-center">
+                <button onclick="startGame()" 
+                    class="w-full bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-6 rounded-xl transition-all transform hover:scale-105 shadow-lg">
+                    Entrar a Pabellón
+                </button>
+            </div>
+        </div>
+
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-sm font-bold text-teal-600 uppercase tracking-wider">Pregunta <span id="current-index">1</span>/10</div>
+                <div class="bg-teal-100 text-teal-800 px-4 py-1 rounded-full font-bold">Puntos: <span id="score-display">100</span></div>
+            </div>
+
+            <div id="doctor-emoji" class="text-7xl text-center mb-6">😊</div>
+            
+            <div class="bg-blue-50 p-6 rounded-2xl mb-8">
+                <h2 id="question-text" class="text-xl font-semibold text-gray-800 text-center leading-tight"></h2>
+            </div>
+
+            <div id="options-container" class="grid grid-cols-1 gap-3">
+                </div>
+        </div>
+
+        <div id="final-screen" class="hidden text-center">
+            <div id="final-emoji" class="text-8xl mb-4">🥳</div>
+            <h2 id="final-status" class="text-3xl font-bold text-teal-800 mb-2">¡Cirugía Segura Exitosa!</h2>
+            <p id="final-message" class="text-gray-600 mb-6"></p>
+            
+            <div class="bg-teal-50 rounded-2xl p-6 mb-8">
+                <h3 class="font-bold text-teal-900 mb-4 border-b border-teal-200 pb-2">🏆 Ranking de Instrumentistas</h3>
+                <ul id="ranking-list" class="text-left space-y-2"></ul>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="location.reload()" 
+                    class="bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md">
+                    Volver a operar
+                </button>
+                <button onclick="alert('¡Gracias por cuidar la seguridad del paciente!')" 
+                    class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md">
+                    Salir
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const questions = [
+            { q: "¿Cuál es el momento correcto para realizar la 'Pausa Quirúrgica' (Time Out)?", a: ["Antes de la inducción anestésica", "Antes de la incisión cutánea", "Al terminar la cirugía"], c: 1 },
+            { q: "En el lavado de manos quirúrgico, ¿hasta dónde debe llegar el frote?", a: ["Solo las palmas", "Hasta las muñecas", "Hasta 5 cm por encima del codo"], c: 2 },
+            { q: "¿Qué elemento NO es parte del conteo obligatorio antes de cerrar cavidad?", a: ["Compresas e instrumental", "Agujas y gasas", "Reloj del anestesiólogo"], c: 2 },
+            { q: "La zona estéril de una bata quirúrgica se considera:", a: ["Desde la cintura hasta el cuello", "Desde la cintura hasta los hombros (al frente) y mangas", "Toda la bata incluyendo la espalda"], c: 1 },
+            { q: "¿Quién es el responsable de marcar el sitio quirúrgico?", a: ["El cirujano que operará", "La enfermera de turno", "El camillero"], c: 0 },
+            { q: "¿Cuándo debe realizarse la profilaxis antibiótica?", a: ["2 horas después de la cirugía", "Dentro de los 60 min previos a la incisión", "Solo si el paciente tiene fiebre"], c: 1 },
+            { q: "Si se cae una pinza al suelo durante la cirugía, ¿qué debe hacerse?", a: ["Recogerla, lavarla con agua y reusarla", "Ignorarla y pedir otra estéril", "Limpiarla con alcohol y seguir"], c: 1 },
+            { q: "¿Qué significa el 'Sign-In' en la lista de verificación?", a: ["Verificación antes de que el paciente salga de sala", "Verificación antes de la inducción de la anestesia", "El conteo de gasas final"], c: 1 },
+            { q: "¿Cómo debe pasar un miembro del equipo estéril junto a otro?", a: ["Espalda con espalda o frente con frente", "Corriendo para no contaminar", "De lado rozando los brazos"], c: 0 },
+            { q: "El objetivo principal de las metas internacionales de seguridad es:", a: ["Terminar la cirugía rápido", "Evitar errores médicos prevenibles", "Ahorrar insumos"], c: 1 }
+        ];
+
+        let currentQuestion = 0;
+        let score = 100;
+        let playerName = "";
+
+        function startGame() {
+            const nameInput = document.getElementById('player-name').value;
+            if (nameInput.trim() === "") {
+                alert("Por favor, ingresa tu nombre para el registro de seguridad.");
+                return;
+            }
+            playerName = nameInput;
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('current-index').innerText = currentQuestion + 1;
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('score-display').innerText = score;
+            
+            // Cambiar emoji según puntaje
+            const emojiDiv = document.getElementById('doctor-emoji');
+            if (score >= 100) emojiDiv.innerText = "😊";
+            else if (score >= 80) emojiDiv.innerText = "😐";
+            else emojiDiv.innerText = "😟";
+
+            const optionsDiv = document.getElementById('options-container');
+            optionsDiv.innerHTML = '';
+            
+            q.a.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.innerText = opt;
+                btn.className = "w-full text-left p-4 rounded-xl border-2 border-teal-100 hover:border-teal-400 hover:bg-teal-50 transition-all font-medium text-gray-700";
+                btn.onclick = () => checkAnswer(index);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(idx) {
+            if (idx === questions[currentQuestion].c) {
+                score += 10;
+            } else {
+                score -= 10;
+            }
+
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                showQuestion();
+            } else {
+                showEndScreen();
+            }
+        }
+
+        function showEndScreen() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            const endScreen = document.getElementById('final-screen');
+            endScreen.classList.remove('hidden');
+
+            const finalMsg = document.getElementById('final-message');
+            const finalStatus = document.getElementById('final-status');
+            const finalEmoji = document.getElementById('final-emoji');
+
+            if (score >= 80) {
+                finalStatus.innerText = "¡Cirugía Segura Exitosa!";
+                finalStatus.className = "text-3xl font-bold text-green-600 mb-2";
+                finalMsg.innerText = `¡Excelente trabajo, ${playerName}! Has demostrado gran dominio de los protocolos.`;
+                finalEmoji.innerText = "🥳";
+            } else {
+                finalStatus.innerText = "Revisión de Protocolo Requerida";
+                finalStatus.className = "text-3xl font-bold text-orange-500 mb-2";
+                finalMsg.innerText = `Buen intento, ${playerName}, pero tu puntaje es de ${score}. Necesitamos reforzar la seguridad en el pabellón.`;
+                finalEmoji.innerText = "📋";
+            }
+
+            saveAndShowRanking();
+        }
+
+        function saveAndShowRanking() {
+            let ranking = JSON.parse(localStorage.getItem('quirofanoRanking')) || [];
+            ranking.push({ name: playerName, points: score });
+            ranking.sort((a, b) => b.points - a.points);
+            ranking = ranking.slice(0, 5); // Top 5
+            localStorage.setItem('quirofanoRanking', JSON.stringify(ranking));
+
+            const list = document.getElementById('ranking-list');
+            list.innerHTML = ranking.map((entry, i) => `
+                <li class="flex justify-between items-center bg-white p-2 rounded-lg shadow-sm">
+                    <span><span class="font-bold text-teal-500">#${i+1}</span> ${entry.name}</span>
+                    <span class="font-bold text-gray-700">${entry.points} pts</span>
+                </li>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
